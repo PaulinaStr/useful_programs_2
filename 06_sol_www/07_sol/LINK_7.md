@@ -1,9 +1,9 @@
-# Publikacja strony 7 — dane z API
+# Publikacja strony 7
 
 ## Strona
 
-https://NAZWA-UZYTKOWNIKA.github.io/api
+https://PaulinaStr.github.io/waluty/
 
 ## Repozytorium
 
-https://github.com/NAZWA-UZYTKOWNIKA/api
+https://github.com/PaulinaStr/waluty/
