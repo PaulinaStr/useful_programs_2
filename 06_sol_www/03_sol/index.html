@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Symulacja rzutu ukośnego</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f0f4f8;
+            color: #1e293b;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        h1 {
+            color: #0f172a;
+            margin-bottom: 5px;
+        }
+        p.subtitle {
+            color: #475569;
+            margin-top: 0;
+            margin-bottom: 20px;
+        }
+        .container {
+            background: #ffffff;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+            max-width: 920px;
+            width: 100%;
+        }
+        canvas {
+            width: 100%;
+            height: 430px;
+            background: linear-gradient(to bottom, #e0f2fe 0%, #f8fafc 92%, #86efac 92%, #4ade80 100%);
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            display: block;
+        }
+        .controls {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+            padding: 15px;
+            background: #f8fafc;
+            border-radius: 8px;
+            border: 1px solid #e2e8f0;
+        }
+        .slider-group {
+            display: flex;
+            flex-direction: column;
+        }
+        .slider-group label {
+            font-weight: 600;
+            font-size: 0.9rem;
+            margin-bottom: 5px;
+            display: flex;
+            justify-content: space-between;
+        }
+        input[type="range"] {
+            cursor: pointer;
+            accent-color: #2563eb;
+        }
+        .buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .btn-group {
+            display: flex;
+            gap: 10px;
+        }
+        button {
+            padding: 10px 18px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        #btnStart { background-color: #16a34a; color: white; }
+        #btnStart:hover { background-color: #15803d; }
+        #btnPause { background-color: #eab308; color: #1e293b; }
+        #btnPause:hover { background-color: #ca8a04; }
+        #btnReset { background-color: #ef4444; color: white; }
+        #btnReset:hover { background-color: #dc2626; }
+        .checkboxes {
+            display: flex;
+            gap: 15px;
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 10px;
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid #e2e8f0;
+            font-size: 0.9rem;
+        }
+        .stat-box {
+            background: #f1f5f9;
+            padding: 10px;
+            border-radius: 6px;
+            text-align: center;
+        }
+        .stat-box span {
+            display: block;
+            font-size: 1.1rem;
+            font-weight: bold;
+            color: #2563eb;
+        }
+        .legend {
+            display: flex;
+            gap: 20px;
+            margin-top: 10px;
+            font-size: 0.85rem;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Symulacja rzutu ukośnego</h1>
+    <p class="subtitle">Interaktywna wizualizacja ruchu ciała z wektorami prędkości i przyspieszenia</p>
+
+    <div class="container">
+        <canvas id="simCanvas" width="880" height="430"></canvas>
+
+        <div class="legend">
+            <div class="legend-item"><span class="dot" style="background:#2563eb;"></span> Wektor prędkości wypadkowej (v)</div>
+            <div class="legend-item"><span class="dot" style="background:#60a5fa;"></span> Składowe prędkości (vx, vy)</div>
+            <div class="legend-item"><span class="dot" style="background:#dc2626;"></span> Wektor przyspieszenia (g)</div>
+        </div>
+
+        <div class="controls">
+            <div class="slider-group">
+                <label>Prędkość początkowa (v₀): <span id="valV0">45 m/s</span></label>
+                <input type="range" id="sliderV0" min="10" max="80" value="45" step="1">
+            </div>
+            <div class="slider-group">
+                <label>Kąt rzutu (α): <span id="valAngle">45°</span></label>
+                <input type="range" id="sliderAngle" min="5" max="85" value="45" step="1">
+            </div>
+            <div class="slider-group">
+                <label>Przyspieszenie (g): <span id="valG">9.81 m/s²</span></label>
+                <input type="range" id="sliderG" min="1.6" max="20" value="9.81" step="0.1">
+            </div>
+            <div class="slider-group">
+                <label>Wysokość początkowa (h₀): <span id="valH0">0 m</span></label>
+                <input type="range" id="sliderH0" min="0" max="60" value="0" step="1">
+            </div>
+        </div>
+
+        <div class="buttons">
+            <div class="btn-group">
+                <button id="btnStart">▶ Start</button>
+                <button id="btnPause">⏸ Pauza</button>
+                <button id="btnReset">↺ Reset</button>
+            </div>
+            <div class="checkboxes">
+                <label><input type="checkbox" id="chkVectors" checked> Pokaż wektory (v, g)</label>
+                <label><input type="checkbox" id="chkComponents" checked> Składowe (vx, vy)</label>
+            </div>
+        </div>
+
+        <div class="stats">
+            <div class="stat-box">Czas lotu<span id="statTime">0.00 s</span></div>
+            <div class="stat-box">Odległość (x)<span id="statX">0.00 m</span></div>
+            <div class="stat-box">Wysokość (y)<span id="statY">0.00 m</span></div>
+            <div class="stat-box">Zasięg całkowity<span id="statRange">0.00 m</span></div>
+            <div class="stat-box">Wysokość maks.<span id="statMaxH">0.00 m</span></div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('simCanvas');
+        const ctx = canvas.getContext('2d');
+
+        const sliderV0 = document.getElementById('sliderV0');
+        const sliderAngle = document.getElementById('sliderAngle');
+        const sliderG = document.getElementById('sliderG');
+        const sliderH0 = document.getElementById('sliderH0');
+
+        const valV0 = document.getElementById('valV0');
+        const valAngle = document.getElementById('valAngle');
+        const valG = document.getElementById('valG');
+        const valH0 = document.getElementById('valH0');
+
+        const chkVectors = document.getElementById('chkVectors');
+        const chkComponents = document.getElementById('chkComponents');
+
+        let v0 = parseFloat(sliderV0.value);
+        let angleDeg = parseFloat(sliderAngle.value);
+        let g = parseFloat(sliderG.value);
+        let h0 = parseFloat(sliderH0.value);
+
+        let t = 0;
+        let isRunning = false;
+        let lastTimestamp = null;
+        let trail = [];
+
+        const originX = 55;
+        const groundY = canvas.height - 35;
+        const scale = 3.2;
+
+        function updateLabelsAndPreview() {
+            v0 = parseFloat(sliderV0.value);
+            angleDeg = parseFloat(sliderAngle.value);
+            g = parseFloat(sliderG.value);
+            h0 = parseFloat(sliderH0.value);
+
+            valV0.textContent = `${v0} m/s`;
+            valAngle.textContent = `${angleDeg}°`;
+            valG.textContent = `${g.toFixed(2)} m/s²`;
+            valH0.textContent = `${h0} m`;
+
+            const rad = angleDeg * Math.PI / 180;
+            const vy0 = v0 * Math.sin(rad);
+            const vx0 = v0 * Math.cos(rad);
+
+            const tFlight = (vy0 + Math.sqrt(vy0 * vy0 + 2 * g * h0)) / g;
+            const range = vx0 * tFlight;
+            const maxH = h0 + (vy0 * vy0) / (2 * g);
+
+            document.getElementById('statRange').textContent = `${range.toFixed(2)} m`;
+            document.getElementById('statMaxH').textContent = `${maxH.toFixed(2)} m`;
+
+            if (!isRunning && t === 0) {
+                draw();
+            }
+        }
+
+        function drawArrow(fromX, fromY, toX, toY, color, label) {
+            const headlen = 10;
+            const dx = toX - fromX;
+            const dy = toY - fromY;
+            const len = Math.hypot(dx, dy);
+            if (len < 3) return;
+
+            const angle = Math.atan2(dy, dx);
+            ctx.save();
+            ctx.strokeStyle = color;
+            ctx.fillStyle = color;
+            ctx.lineWidth = 2.5;
+
+            ctx.beginPath();
+            ctx.moveTo(fromX, fromY);
+            ctx.lineTo(toX, toY);
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.moveTo(toX, toY);
+            ctx.lineTo(toX - headlen * Math.cos(angle - Math.PI / 6), toY - headlen * Math.sin(angle - Math.PI / 6));
+            ctx.lineTo(toX - headlen * Math.cos(angle + Math.PI / 6), toY - headlen * Math.sin(angle + Math.PI / 6));
+            ctx.closePath();
+            ctx.fill();
+
+            if (label) {
+                ctx.font = 'bold 13px sans-serif';
+                ctx.fillText(label, toX + 6, toY - 6);
+            }
+            ctx.restore();
+        }
+
+        function drawGrid() {
+            ctx.save();
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+            ctx.fillStyle = '#64748b';
+            ctx.font = '11px sans-serif';
+            ctx.lineWidth = 1;
+
+            for (let m = 0; m <= 260; m += 20) {
+                const px = originX + m * scale;
+                if (px > canvas.width - 10) break;
+                ctx.beginPath();
+                ctx.moveTo(px, 15);
+                ctx.lineTo(px, groundY);
+                ctx.stroke();
+                ctx.fillText(`${m}m`, px - 10, groundY + 16);
+            }
+
+            for (let m = 20; m <= 120; m += 20) {
+                const py = groundY - m * scale;
+                if (py < 15) break;
+                ctx.beginPath();
+                ctx.moveTo(originX, py);
+                ctx.lineTo(canvas.width - 15, py);
+                ctx.stroke();
+                ctx.fillText(`${m}m`, 15, py + 4);
+            }
+            ctx.restore();
+        }
+
+        function drawPredictedPath() {
+            const rad = angleDeg * Math.PI / 180;
+            const vx0 = v0 * Math.cos(rad);
+            const vy0 = v0 * Math.sin(rad);
+            const tTotal = (vy0 + Math.sqrt(vy0 * vy0 + 2 * g * h0)) / g;
+
+            ctx.save();
+            ctx.setLineDash([5, 5]);
+            ctx.strokeStyle = 'rgba(37, 99, 235, 0.45)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+
+            const steps = 60;
+            for (let i = 0; i <= steps; i++) {
+                const ti = (tTotal * i) / steps;
+                const xi = vx0 * ti;
+                const yi = h0 + vy0 * ti - 0.5 * g * ti * ti;
+                const px = originX + xi * scale;
+                const py = groundY - yi * scale;
+                if (i === 0) ctx.moveTo(px, py);
+                else ctx.lineTo(px, py);
+            }
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            drawGrid();
+            drawPredictedPath();
+
+            const rad = angleDeg * Math.PI / 180;
+            const vx = v0 * Math.cos(rad);
+            const vy = v0 * Math.sin(rad) - g * t;
+
+            const x = vx * t;
+            const y = Math.max(0, h0 + v0 * Math.sin(rad) * t - 0.5 * g * t * t);
+
+            const px = originX + x * scale;
+            const py = groundY - y * scale;
+
+            if (trail.length > 1) {
+                ctx.save();
+                ctx.strokeStyle = '#2563eb';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                trail.forEach((pt, idx) => {
+                    const tx = originX + pt.x * scale;
+                    const ty = groundY - pt.y * scale;
+                    if (idx === 0) ctx.moveTo(tx, ty);
+                    else ctx.lineTo(tx, ty);
+                });
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            if (h0 > 0) {
+                ctx.fillStyle = '#64748b';
+                ctx.fillRect(originX - 12, groundY - h0 * scale, 24, h0 * scale);
+            }
+
+            ctx.save();
+            ctx.fillStyle = '#0f172a';
+            ctx.beginPath();
+            ctx.arc(px, py, 8, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+
+            const vecScale = 1.6;
+            if (chkComponents.checked) {
+                drawArrow(px, py, px + vx * vecScale, py, '#60a5fa', 'vx');
+                drawArrow(px, py, px, py - vy * vecScale, '#60a5fa', 'vy');
+            }
+            if (chkVectors.checked) {
+                drawArrow(px, py, px + vx * vecScale, py - vy * vecScale, '#2563eb', 'v');
+                drawArrow(px, py, px, py + g * 5.5, '#dc2626', 'g');
+            }
+
+            document.getElementById('statTime').textContent = `${t.toFixed(2)} s`;
+            document.getElementById('statX').textContent = `${x.toFixed(2)} m`;
+            document.getElementById('statY').textContent = `${y.toFixed(2)} m`;
+        }
+
+        function step(timestamp) {
+            if (!isRunning) return;
+            if (!lastTimestamp) lastTimestamp = timestamp;
+            const dt = (timestamp - lastTimestamp) / 1000;
+            lastTimestamp = timestamp;
+
+            t += dt * 1.5;
+
+            const rad = angleDeg * Math.PI / 180;
+            const vx = v0 * Math.cos(rad);
+            const y = h0 + v0 * Math.sin(rad) * t - 0.5 * g * t * t;
+
+            if (y <= 0 && t > 0.05) {
+                const vy0 = v0 * Math.sin(rad);
+                t = (vy0 + Math.sqrt(vy0 * vy0 + 2 * g * h0)) / g;
+                trail.push({ x: vx * t, y: 0 });
+                isRunning = false;
+                draw();
+                return;
+            }
+
+            trail.push({ x: vx * t, y: y });
+            draw();
+            requestAnimationFrame(step);
+        }
+
+        [sliderV0, sliderAngle, sliderG, sliderH0].forEach(slider => {
+            slider.addEventListener('input', () => {
+                if (t > 0 && !isRunning) {
+                    t = 0;
+                    trail = [];
+                }
+                updateLabelsAndPreview();
+                draw();
+            });
+        });
+
+        [chkVectors, chkComponents].forEach(chk => {
+            chk.addEventListener('change', draw);
+        });
+
+        document.getElementById('btnStart').addEventListener('click', () => {
+            const rad = angleDeg * Math.PI / 180;
+            const vy0 = v0 * Math.sin(rad);
+            const tTotal = (vy0 + Math.sqrt(vy0 * vy0 + 2 * g * h0)) / g;
+            if (t >= tTotal - 0.01) {
+                t = 0;
+                trail = [];
+            }
+            if (!isRunning) {
+                isRunning = true;
+                lastTimestamp = null;
+                requestAnimationFrame(step);
+            }
+        });
+
+        document.getElementById('btnPause').addEventListener('click', () => {
+            isRunning = false;
+        });
+
+        document.getElementById('btnReset').addEventListener('click', () => {
+            isRunning = false;
+            t = 0;
+            trail = [];
+            lastTimestamp = null;
+            updateLabelsAndPreview();
+            draw();
+        });
+
+        updateLabelsAndPreview();
+        draw();
+    </script>
+</body>
+</html>
